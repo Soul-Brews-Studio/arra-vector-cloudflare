@@ -35,13 +35,17 @@ An index is named like its collection. `CF_ACCOUNT_ID` and `CF_API_TOKEN` work a
 | `embeddingModel` | `@cf/baai/bge-m3` (1024 dimensions) | the Workers AI model; `ORACLE_EMBEDDING_MODEL` overrides |
 | `collection` | `oracle_knowledge` | the index a request without `x-arra-collection` means; `ORACLE_VECTOR_COLLECTION` overrides |
 
-The account id and the API token are read from the environment only, never from a file.
+### Secrets: where the Cloudflare token comes from
+
+The account id and the API token are read from the environment only (`CLOUDFLARE_ACCOUNT_ID` / `CF_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` / `CF_API_TOKEN`), by this
+plugin's own server process, never from a file. Core does not send the token: the `x-arra-engine-config` header carries `cfAccountId` and no token. Set both in the
+environment arra runs in (the plugin server inherits it), then restart or reload plugins. A `cfApiToken` typed into `vector-server.json` is not forwarded.
 
 ## Notes
 
-- Moved out of core in arra-oracle-v3 #3143. While core still carries its own `cloudflare-vectorize`, this plugin is refused at load (`vectorEngines.cloudflare-vectorize is a built-in engine name`): the built-in wins. See `PHASE-B.md`.
+- Moved out of core in arra-oracle-v3 #3143 (phase B): core no longer builds `cloudflare-vectorize`, so this plugin is what answers `adapter: "cloudflare-vectorize"`. Without it installed, a collection naming it fails with "moved to plugin ... which is not installed"; a config that uses only `lancedb` or `sqlite-vec` never needs it. See `PHASE-B.md`. The Workers AI embedder (`ORACLE_EMBEDDER=cloudflare-ai`) stayed in core.
 - Only REST mode runs behind the plugin server. A Workers binding is an object inside a Worker and cannot cross HTTP, so `cfAi`, `cfVectorize` and `cfD1` are not reachable through arra's `vector-server.json`.
-- `vector-proxy-v1` carries no collection name, so one engine server answers its `collection` setting unless the caller sends `x-arra-collection`. arra's client does not send it yet (`PHASE-B.md` in `arra-vector-qdrant`, blocker 1).
+- arra's client sends `x-arra-collection` on every request, so one engine server serves all of a deployment's collections (the `collection` setting is only the default for a caller that sends none). It also sends `x-arra-engine-config` (the collection's `model`, `dataPath`, `pythonVersion`, a credential-free `qdrantUrl`, `cfAccountId`; never a key). This server does not read that header yet: its own settings and environment win.
 - `src/adapters/cloudflare-vectorize.ts` is 324 lines on purpose: it is arra's file, byte for byte. The copied files are pinned by sha256 in `tests/hygiene.test.ts`; with `ARRA_SRC` set a test compares them with arra's.
 - Settings come from `plugin.json`; a value saved on the Plugins page reaches `status`, not the server process.
 
