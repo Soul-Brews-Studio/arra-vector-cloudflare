@@ -1,6 +1,6 @@
 {
   "name": "arra-vector-cloudflare",
-  "version": "0.1.0",
+  "version": "26.12.8-alpha.1436",
   "description": "Cloudflare Vectorize (REST, with Workers AI embeddings) as an arra vector engine: adapter \"cloudflare-vectorize\". Also carries the Workers-binding adapters. Moved out of core (arra-oracle-v3 #3143).",
   "entry": "./index.ts",
   "tier": "extra",
